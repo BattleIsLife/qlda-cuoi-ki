@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Chapter;
 use App\Models\Fiction;
 use App\Models\ChapterComment;
+use App\Models\Report;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -54,5 +55,25 @@ class ChapterController extends Controller
         ];
 
         return view('chapter.detail_chapters', $data);
+    }
+
+    public function report(Request $request, string $chapterId)
+    {
+        $user = Auth::guard('web')->user();
+        $chapter = Chapter::where('id', $chapterId)->firstOrFail();
+
+        $request->validate([
+            'description' => ['required', 'string']
+        ]);
+
+        Report::create([
+            'chapter_id' => $chapterId,
+            'user_id' => $user->id,
+            'description' => $request->description
+        ]);
+
+        return redirect()
+            ->route('fiction.detail', $chapter->fiction_id)
+            ->with('success', "Đã báo cáo chương truyện thành công");
     }
 }

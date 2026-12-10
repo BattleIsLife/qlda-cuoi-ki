@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ChapterController;
 use App\Http\Controllers\InteractionController;
 use App\Http\Controllers\CommentController;
 use Illuminate\Support\Facades\Route;
@@ -20,3 +21,5 @@ Route::controller(CommentController::class)->middleware('check.user.login')->gro
     Route::post('/moderator_posts/{postId}/comments', 'storeModeratorPostComment')->name('moderator_post_comments.store');
     Route::delete('/moderator_post_comments/{commentId}', 'deleteModeratorPostComment')->name('moderator_post_comments.delete');
 });
+
+Route::post('/report/{chapterId}', [ChapterController::class, 'report'])->name('chapter.report');

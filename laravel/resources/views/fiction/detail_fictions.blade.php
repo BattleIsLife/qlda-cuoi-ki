@@ -19,7 +19,13 @@
 <!-- Tab panes -->
 <div class="tab-content">
     <!-- Thông tin truyện -->
+
     <div class="tab-pane container active" id="fiction_info">
+        @if (session()->has('success'))
+            <div class="alert alert-success">
+                {{ session()->get('success') }}
+            </div>
+        @endif
         <div class="container p-4 mt-3">
             <div class="row">
                 <div class="col-sm-3 d-flex mt-2 justify-content-center">

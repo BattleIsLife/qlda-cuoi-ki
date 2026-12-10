@@ -3,8 +3,24 @@
     Đọc truyện {{ $chapter->fiction->fiction_name }} - {{ $chapter->chapter_name }}
 @endsection
 @section('content')
+@if ($errors->any())
+    <div class="alert alert-danger">
+        <ul class="mb-0" style="padding-left: 20px;">
+            @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
 <div class="container-sm mt-3 p-4">
     <h3 class="text-center">{{ $chapter->chapter_name }}</h3>
+    <div class="d-flex justify-content-end">
+        <button class="btn btn-danger"
+                data-bs-toggle="modal"
+                data-bs-target="#userReportChapter">Báo cáo nội dung</button>
+    </div>
+    
     <div class="container mt-2 p-3 card" style="max-width: 900px; min-height: 60vh;">
         {!! $chapter->content !!}
     </div>
@@ -140,6 +156,38 @@
                 <button type="button" class="btn btn-danger" id="user_confirm_delete_comment" onclick="user_confirm_delete_comment(this)">Xác nhận xóa</button>
                 <button type="button" class="btn btn-success" id="close_user_delete_comment_modal" data-bs-dismiss="modal" onclick="user_close_button(this)">Close</button>
             </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal báo cáo -->
+    <div class="modal" id="userReportChapter" tabindex="-1" aria-labelledby="reportChapterLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title">Báo cáo chương truyện {{ $chapter->chapter_name }}</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ route('chapter.report', $chapter->id) }}" method="post">
+                @csrf
+                <!-- Modal body -->
+                <div class="modal-body">
+                    Vui lòng mô tả nội dung báo cáo
+                </div>
+
+                <div class="mb-3 p-3">
+                    <label for="description" class="form-label">Mô tả nội dung báo cáo:</label>
+                    <textarea class="form-control" id="description" name="description" rows="5" placeholder="Nhập nội dung báo cáo">{{ old('description') }}</textarea>
+                </div>
+
+                <!-- Modal footer -->
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-danger">Báo cáo</button>
+                </div>
+            </form>
 
             </div>
         </div>
