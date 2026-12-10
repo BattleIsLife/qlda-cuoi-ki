@@ -15,11 +15,13 @@
 
 <div class="container-sm mt-3 p-4">
     <h3 class="text-center">{{ $chapter->chapter_name }}</h3>
+    @if($user)
     <div class="d-flex justify-content-end">
         <button class="btn btn-danger"
                 data-bs-toggle="modal"
                 data-bs-target="#userReportChapter">Báo cáo nội dung</button>
     </div>
+    @endif
     
     <div class="container mt-2 p-3 card" style="max-width: 900px; min-height: 60vh;">
         {!! $chapter->content !!}

@@ -32,6 +32,10 @@ Route::prefix('admin')->group(function(){
             // Series list
             Route::get('/series_list', 'series_list')->name('admin.series_list');
 
+            // Report list
+            Route::get('/report_list', 'report_list')->name('admin.report_list');
+            Route::put('/report_solve/{report_id}', 'solve_report')->name('admin.report_solve');
+
             // AJAX xóa
             Route::delete('/delete_series/{series_id}', 'delete_series');
             Route::delete('/delete_fiction/{fiction_id}', 'delete_fiction');

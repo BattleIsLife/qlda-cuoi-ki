@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Fiction;
 use App\Models\ModeratorPostComment;
+use App\Models\Report;
 use App\Models\Series;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -234,6 +235,62 @@ class ManagmentController extends Controller
             ->withQueryString();
 
          return view('admin.profile.all_fictions', compact('fictions', 'keyword', 'moderator'));
+    }
+
+    // Danh sách báo cáo nội dung
+    public function report_list(Request $request)
+    {
+        $moderator = Auth::guard('moderator')->user();
+        if ($moderator->permission !== "user_moderator" && $moderator->permission !== "admin") {
+            return redirect()->route('admin.dashboard')->with('error', 'Bạn không có quyền truy cập vào mục này');
+        }
+
+        $keyword = trim((string) $request->query('q', ''));
+        $status = (string) $request->query('status', 'all');
+
+        $reports = Report::with(['userReported', 'chapterReported.fiction.author'])
+            ->when($status === 'unsolved', function ($query) {
+                $query->where('is_solved', false);
+            })
+            ->when($status === 'solved', function ($query) {
+                $query->where('is_solved', true);
+            })
+            ->when($keyword !== '', function ($query) use ($keyword) {
+                $query->where(function ($subQuery) use ($keyword) {
+                    $subQuery->where('description', 'like', "%{$keyword}%")
+                        ->orWhereHas('userReported', function ($userQuery) use ($keyword) {
+                            $userQuery->where('username', 'like', "%{$keyword}%");
+                        })
+                        ->orWhereHas('chapterReported', function ($chapterQuery) use ($keyword) {
+                            $chapterQuery->where('chapter_name', 'like', "%{$keyword}%")
+                                ->orWhereHas('fiction', function ($fictionQuery) use ($keyword) {
+                                    $fictionQuery->where('fiction_name', 'like', "%{$keyword}%");
+                                });
+                        });
+                });
+            })
+            ->orderBy('is_solved', 'asc')
+            ->latest('created_at')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.profile.reports', compact('reports', 'keyword', 'status', 'moderator'));
+    }
+
+    // Đánh dấu đã xử lý / chưa xử lý báo cáo
+    public function solve_report(string $report_id)
+    {
+        $moderator = Auth::guard('moderator')->user();
+        if ($moderator->permission !== "user_moderator") {
+            return redirect()->route('admin.dashboard')->with('error', 'Bạn không có quyền thực hiện hành động này');
+        }
+
+        $report = Report::where('id', $report_id)->firstOrFail();
+        $report->is_solved = !$report->is_solved;
+        $report->save();
+
+        $message = $report->is_solved ? 'Đã đánh dấu báo cáo là đã xử lý.' : 'Đã mở lại trạng thái báo cáo.';
+        return back()->with('success', $message);
     }
 
     // Danh sách series
