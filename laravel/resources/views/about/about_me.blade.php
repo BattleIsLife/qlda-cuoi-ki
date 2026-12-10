@@ -10,7 +10,7 @@
     <p>Facebook: <a href="">Trần Tuấn Đạt</a></p>
     <p>Zalo: <a href="">0912345678</a></p>
 
-    <p>Một số thông tin về Nhóm 6</p>
+    <p>Một số thông tin về Nhóm 7</p>
     <div class="card p-4">
         <p>We're no strangers to love<br>
             You know the rules and so do I<br>
@@ -44,6 +44,10 @@
             Never gonna make you cry<br>
             Never gonna say goodbye<br>
             Never gonna tell a lie and hurt you</p>
+
+        <p>
+            <img width="300" height="300" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/QR_Code_Example.svg/960px-QR_Code_Example.svg.png" alt="qrcode">
+        </p>
     </div>
 </div>
 @endsection

@@ -31,6 +31,9 @@
     <div class="col-sm-6">
         <p>Ngày tham gia: <i>{{ auth()->guard('web')->user()->created_at }}</i></p>
     </div>
+    <p>
+        <img width="300" height="300" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/QR_Code_Example.svg/960px-QR_Code_Example.svg.png" alt="qrcode">
+    </p>
     <p><a class="btn btn-success" href="{{ @route('user.change_info') }}">Thay đổi thông tin</a></p>
 </div>
 
