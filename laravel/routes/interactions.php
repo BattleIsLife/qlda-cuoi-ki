@@ -20,8 +20,6 @@ Route::controller(InteractionController::class)->middleware('check.user.login')-
 Route::controller(CommentController::class)->middleware('check.user.login')->group(function () {
     Route::post('/chapter/{chapterId}/comments', 'storeChapterComment')->name('chapter_comments.store');
     Route::delete('/chapter_comments/{commentId}', 'deleteChapterComment')->name('chapter_comments.delete');
-    Route::post('/moderator_posts/{postId}/comments', 'storeModeratorPostComment')->name('moderator_post_comments.store');
-    Route::delete('/moderator_post_comments/{commentId}', 'deleteModeratorPostComment')->name('moderator_post_comments.delete');
 });
 
 Route::post('/report/{chapterId}', [ChapterController::class, 'report'])->name('chapter.report');

@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Moderator;
 use App\Http\Controllers\Controller;
 use App\Models\Moderator;
 use App\Models\ModeratorPost;
-use App\Models\ModeratorPostComment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -63,18 +62,9 @@ class PostController extends Controller
     {
         $moderator = auth()->guard('moderator')->user();
         $user = auth()->guard('web')->user();
-        $post = ModeratorPost::with(['moderator', 'comments.user'])
-            ->findOrFail($post_id);
+        $post = ModeratorPost::findOrFail($post_id);
 
-        // Lấy comment gốc (không có parent), kèm comment con
-        $comments = ModeratorPostComment::with(['user', 'child_comment.user'])
-            ->withSum('upvote_history as total_score', 'count')
-            ->where('post_id', $post_id)
-            ->whereNull('parent_comment')
-            ->latest()
-            ->paginate(15);
-
-        return view('post.detail_post', compact('post', 'comments', 'user', 'moderator'));
+        return view('post.detail_post', compact('post', 'moderator'));
     }
 
 
@@ -202,47 +192,5 @@ class PostController extends Controller
                 'success' => true,
                 'message' => 'Đã xóa bài đăng.',
             ]);
-    }
-
-
-    // =========================================================
-    // [AJAX] Xóa comment bài đăng (dành cho post_moderator)
-    // Route: DELETE /admin/delete_post_comment/{comment_id}
-    // =========================================================
-    public function delete_post_comment(string $comment_id)
-    {
-        $moderator = Auth::guard('moderator')->user();
-        if ($moderator->permission !== 'post_moderator') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Bạn không có quyền thực hiện thao tác này.',
-            ], 403);
-        }
-
-        $comment = ModeratorPostComment::where('id', $comment_id)->firstOrFail();
-
-        DB::transaction(function () use ($comment): void {
-            $this->deleteCommentTree(ModeratorPostComment::class, $comment->id);
-        });
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Đã xóa bình luận.',
-        ]);
-    }
-
-
-    // =========================================================
-    // Hàm đệ quy xóa comment con (giống ManagmentController)
-    // =========================================================
-    private function deleteCommentTree(string $modelClass, string $commentId): void
-    {
-        $modelClass::where('parent_comment', $commentId)
-            ->pluck('id')
-            ->each(function (string $childId) use ($modelClass): void {
-                $this->deleteCommentTree($modelClass, $childId);
-            });
-
-        $modelClass::where('id', $commentId)->delete();
     }
 }

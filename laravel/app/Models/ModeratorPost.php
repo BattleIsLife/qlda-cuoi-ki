@@ -21,9 +21,4 @@ class ModeratorPost extends Model
     {
         return $this->belongsTo(Moderator::class, 'moderator_id')->withTrashed();
     }
-
-    public function comments()
-    {
-        return $this->hasMany(ModeratorPostComment::class, 'post_id');
-    }
 }
