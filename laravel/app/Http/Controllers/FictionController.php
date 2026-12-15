@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Chapter;
 use App\Models\Fiction;
+use App\Models\FictionReport;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class FictionController extends Controller
 {
@@ -43,5 +45,25 @@ class FictionController extends Controller
             ->paginate(10);
 
         return view('fiction.detail_fictions', compact('fiction', 'chapters'));
+    }
+
+    public function report(Request $request, string $fictionId)
+    {
+        $user = Auth::guard('web')->user();
+        $fiction = Fiction::where('id', $fictionId)->firstOrFail();
+
+        $request->validate([
+            'description' => ['required', 'string']
+        ]);
+
+        FictionReport::create([
+            'fiction_id' => $fiction->id,
+            'user_id' => $user->id,
+            'description' => $request->description
+        ]);
+
+        return redirect()
+            ->route('fiction.detail', $fiction->id)
+            ->with('success', 'Đã báo cáo truyện thành công');
     }
 }
