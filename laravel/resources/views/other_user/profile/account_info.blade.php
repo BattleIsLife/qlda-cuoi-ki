@@ -23,6 +23,9 @@
     <div class="col-sm-6">
         <p>Số lượt thích: <i id="likeCount">{{ $author->like_author_history_count }}</i></p>
     </div>
+    <p>
+        <img width="300" height="300" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/QR_Code_Example.svg/960px-QR_Code_Example.svg.png" alt="qrcode">
+    </p>
 </div>
 
 <div class="row">
