@@ -60,6 +60,14 @@ function addCommentToList(comment) {
             <div class="d-flex flex-row mt-2">
                 <button class="btn btn-success" onclick="upvote_comment(this, 1)">Upvote</button>
                 <button class="btn btn-danger" onclick="upvote_comment(this, -1)">Downvote</button>
+                <button class="btn btn-warning"
+                        data-bs-toggle="modal"
+                        data-bs-target="#userReportCommentModal"
+                        data-id="{{ $child->id }}"
+                        data-author="{{ $child->user->username }}"
+                        onclick="open_report_comment_modal(this)">
+                    Báo cáo bình luận
+                </button>
                 <button class="btn btn-secondary" 
                         data-bs-toggle="modal"
                         data-bs-target="#userDeleteCommentModal" 
