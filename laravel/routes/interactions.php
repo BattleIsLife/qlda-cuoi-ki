@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\ChapterController;
+use App\Http\Controllers\FictionController;
 use App\Http\Controllers\InteractionController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\SeriesController;
 use Illuminate\Support\Facades\Route;
 
 // Route xử lý tương tác AJAX: like truyện/chương, vote bình luận
@@ -23,3 +25,9 @@ Route::controller(CommentController::class)->middleware('check.user.login')->gro
 });
 
 Route::post('/report/{chapterId}', [ChapterController::class, 'report'])->name('chapter.report');
+
+Route::middleware('check.user.login')->group(function () {
+    Route::post('/report/fiction/{fictionId}', [FictionController::class, 'report'])->name('fiction.report');
+    Route::post('/report/series/{seriesId}', [SeriesController::class, 'report'])->name('series.report');
+    Route::post('/report/chapter_comment/{commentId}', [CommentController::class, 'reportChapterComment'])->name('chapter_comment.report');
+});
