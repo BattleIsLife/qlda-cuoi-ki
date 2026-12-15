@@ -12,7 +12,6 @@ use App\Models\FictionReport;
 use App\Models\Moderator;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
-use App\Models\ModeratorPostComment;
 use App\Models\Report;
 use App\Models\Series;
 use App\Models\SeriesReport;
@@ -64,7 +63,7 @@ class ManagmentController extends Controller
         $totalReadsToday = Chapter::whereDate('updated_at', $today)->sum('watch_count');
 
         // 3. Đếm tổng số bình luận được viết trong ngày hôm nay
-        $totalCommentsToday = ChapterComment::whereDate('created_at', $today)->count() + ModeratorPostComment::whereDate('created_at', $today)->count();
+        $totalCommentsToday = ChapterComment::whereDate('created_at', $today)->count();
 
         // 4. Đếm số chương truyện thực sự được bấm ĐĂNG TẢI (is_posted = 1) trong ngày hôm nay
         $totalChaptersToday = Chapter::where('is_posted', 1)
@@ -119,8 +118,7 @@ class ManagmentController extends Controller
         // 2. Tiến hành truy vấn sử dụng hàm whereBetween() thay vì whereDate() để quét theo khoảng thời gian dynamic
         $totalReads = Chapter::whereBetween('updated_at', [$startDate, $endDate])->sum('watch_count');
 
-        $totalComments = ChapterComment::whereBetween('created_at', [$startDate, $endDate])->count() 
-                    + ModeratorPostComment::whereBetween('created_at', [$startDate, $endDate])->count();
+        $totalComments = ChapterComment::whereBetween('created_at', [$startDate, $endDate])->count();
 
         $totalChapters = Chapter::where('is_posted', 1)
                                 ->whereBetween('created_at', [$startDate, $endDate])
