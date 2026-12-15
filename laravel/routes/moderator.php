@@ -36,6 +36,15 @@ Route::prefix('admin')->group(function(){
             Route::get('/report_list', 'report_list')->name('admin.report_list');
             Route::put('/report_solve/{report_id}', 'solve_report')->name('admin.report_solve');
 
+            Route::get('/fiction_report_list', 'fiction_report_list')->name('admin.fiction_report_list');
+            Route::put('/fiction_report_solve/{report_id}', 'solve_fiction_report')->name('admin.fiction_report_solve');
+
+            Route::get('/series_report_list', 'series_report_list')->name('admin.series_report_list');
+            Route::put('/series_report_solve/{report_id}', 'solve_series_report')->name('admin.series_report_solve');
+
+            Route::get('/comment_report_list', 'comment_report_list')->name('admin.comment_report_list');
+            Route::put('/comment_report_solve/{report_id}', 'solve_comment_report')->name('admin.comment_report_solve');
+
             // AJAX xóa
             Route::delete('/delete_series/{series_id}', 'delete_series');
             Route::delete('/delete_fiction/{fiction_id}', 'delete_fiction');

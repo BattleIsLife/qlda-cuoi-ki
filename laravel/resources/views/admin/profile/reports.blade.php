@@ -6,6 +6,21 @@
 <div class="p-2 mt-2">
     <h2 class="text-center mb-3">Danh sách báo cáo nội dung</h2>
 
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+            <a class="nav-link active" href="{{ route('admin.report_list') }}">Chương truyện</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{{ route('admin.fiction_report_list') }}">Truyện (Fiction)</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{{ route('admin.series_report_list') }}">Series</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{{ route('admin.comment_report_list') }}">Bình luận chương</a>
+        </li>
+    </ul>
+
     @if (session()->has('error'))
         <div class="alert alert-danger">
             {{ session()->get('error') }}
