@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Chapter;
 use App\Models\ChapterComment;
+use App\Models\ChapterCommentReport;
+use App\Models\Fiction;
+use App\Models\FictionReport;
 use App\Models\Moderator;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
-use App\Models\Fiction;
-use App\Models\ModeratorPostComment;
+use App\Models\Report;
 use App\Models\Series;
+use App\Models\SeriesReport;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -60,7 +63,7 @@ class ManagmentController extends Controller
         $totalReadsToday = Chapter::whereDate('updated_at', $today)->sum('watch_count');
 
         // 3. Đếm tổng số bình luận được viết trong ngày hôm nay
-        $totalCommentsToday = ChapterComment::whereDate('created_at', $today)->count() + ModeratorPostComment::whereDate('created_at', $today)->count();
+        $totalCommentsToday = ChapterComment::whereDate('created_at', $today)->count();
 
         // 4. Đếm số chương truyện thực sự được bấm ĐĂNG TẢI (is_posted = 1) trong ngày hôm nay
         $totalChaptersToday = Chapter::where('is_posted', 1)
@@ -115,8 +118,7 @@ class ManagmentController extends Controller
         // 2. Tiến hành truy vấn sử dụng hàm whereBetween() thay vì whereDate() để quét theo khoảng thời gian dynamic
         $totalReads = Chapter::whereBetween('updated_at', [$startDate, $endDate])->sum('watch_count');
 
-        $totalComments = ChapterComment::whereBetween('created_at', [$startDate, $endDate])->count() 
-                    + ModeratorPostComment::whereBetween('created_at', [$startDate, $endDate])->count();
+        $totalComments = ChapterComment::whereBetween('created_at', [$startDate, $endDate])->count();
 
         $totalChapters = Chapter::where('is_posted', 1)
                                 ->whereBetween('created_at', [$startDate, $endDate])
@@ -234,6 +236,221 @@ class ManagmentController extends Controller
             ->withQueryString();
 
          return view('admin.profile.all_fictions', compact('fictions', 'keyword', 'moderator'));
+    }
+
+    // Danh sách báo cáo nội dung
+    public function report_list(Request $request)
+    {
+        $moderator = Auth::guard('moderator')->user();
+        if ($moderator->permission !== "user_moderator" && $moderator->permission !== "admin") {
+            return redirect()->route('admin.dashboard')->with('error', 'Bạn không có quyền truy cập vào mục này');
+        }
+
+        $keyword = trim((string) $request->query('q', ''));
+        $status = (string) $request->query('status', 'all');
+
+        $reports = Report::with(['userReported', 'chapterReported.fiction.author'])
+            ->when($status === 'unsolved', function ($query) {
+                $query->where('is_solved', false);
+            })
+            ->when($status === 'solved', function ($query) {
+                $query->where('is_solved', true);
+            })
+            ->when($keyword !== '', function ($query) use ($keyword) {
+                $query->where(function ($subQuery) use ($keyword) {
+                    $subQuery->where('description', 'like', "%{$keyword}%")
+                        ->orWhereHas('userReported', function ($userQuery) use ($keyword) {
+                            $userQuery->where('username', 'like', "%{$keyword}%");
+                        })
+                        ->orWhereHas('chapterReported', function ($chapterQuery) use ($keyword) {
+                            $chapterQuery->where('chapter_name', 'like', "%{$keyword}%")
+                                ->orWhereHas('fiction', function ($fictionQuery) use ($keyword) {
+                                    $fictionQuery->where('fiction_name', 'like', "%{$keyword}%");
+                                });
+                        });
+                });
+            })
+            ->orderBy('is_solved', 'asc')
+            ->latest('created_at')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.profile.reports', compact('reports', 'keyword', 'status', 'moderator'));
+    }
+
+    // Đánh dấu đã xử lý / chưa xử lý báo cáo
+    public function solve_report(string $report_id)
+    {
+        $moderator = Auth::guard('moderator')->user();
+        if ($moderator->permission !== "user_moderator") {
+            return redirect()->route('admin.dashboard')->with('error', 'Bạn không có quyền thực hiện hành động này');
+        }
+
+        $report = Report::where('id', $report_id)->firstOrFail();
+        $report->is_solved = !$report->is_solved;
+        $report->save();
+
+        $message = $report->is_solved ? 'Đã đánh dấu báo cáo là đã xử lý.' : 'Đã mở lại trạng thái báo cáo.';
+        return back()->with('success', $message);
+    }
+
+    // Danh sách báo cáo truyện (fiction)
+    public function fiction_report_list(Request $request)
+    {
+        $moderator = Auth::guard('moderator')->user();
+        if ($moderator->permission !== "user_moderator" && $moderator->permission !== "admin") {
+            return redirect()->route('admin.dashboard')->with('error', 'Bạn không có quyền truy cập vào mục này');
+        }
+
+        $keyword = trim((string) $request->query('q', ''));
+        $status = (string) $request->query('status', 'all');
+
+        $reports = FictionReport::with(['userReported', 'fictionReported.author'])
+            ->when($status === 'unsolved', function ($query) {
+                $query->where('is_solved', false);
+            })
+            ->when($status === 'solved', function ($query) {
+                $query->where('is_solved', true);
+            })
+            ->when($keyword !== '', function ($query) use ($keyword) {
+                $query->where(function ($subQuery) use ($keyword) {
+                    $subQuery->where('description', 'like', "%{$keyword}%")
+                        ->orWhereHas('userReported', function ($userQuery) use ($keyword) {
+                            $userQuery->where('username', 'like', "%{$keyword}%");
+                        })
+                        ->orWhereHas('fictionReported', function ($fictionQuery) use ($keyword) {
+                            $fictionQuery->where('fiction_name', 'like', "%{$keyword}%");
+                        });
+                });
+            })
+            ->orderBy('is_solved', 'asc')
+            ->latest('created_at')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.profile.fiction_reports', compact('reports', 'keyword', 'status', 'moderator'));
+    }
+
+    public function solve_fiction_report(string $report_id)
+    {
+        $moderator = Auth::guard('moderator')->user();
+        if ($moderator->permission !== "user_moderator") {
+            return redirect()->route('admin.dashboard')->with('error', 'Bạn không có quyền thực hiện hành động này');
+        }
+
+        $report = FictionReport::where('id', $report_id)->firstOrFail();
+        $report->is_solved = !$report->is_solved;
+        $report->save();
+
+        $message = $report->is_solved ? 'Đã đánh dấu báo cáo là đã xử lý.' : 'Đã mở lại trạng thái báo cáo.';
+        return back()->with('success', $message);
+    }
+
+    // Danh sách báo cáo series
+    public function series_report_list(Request $request)
+    {
+        $moderator = Auth::guard('moderator')->user();
+        if ($moderator->permission !== "user_moderator" && $moderator->permission !== "admin") {
+            return redirect()->route('admin.dashboard')->with('error', 'Bạn không có quyền truy cập vào mục này');
+        }
+
+        $keyword = trim((string) $request->query('q', ''));
+        $status = (string) $request->query('status', 'all');
+
+        $reports = SeriesReport::with(['userReported', 'seriesReported.author'])
+            ->when($status === 'unsolved', function ($query) {
+                $query->where('is_solved', false);
+            })
+            ->when($status === 'solved', function ($query) {
+                $query->where('is_solved', true);
+            })
+            ->when($keyword !== '', function ($query) use ($keyword) {
+                $query->where(function ($subQuery) use ($keyword) {
+                    $subQuery->where('description', 'like', "%{$keyword}%")
+                        ->orWhereHas('userReported', function ($userQuery) use ($keyword) {
+                            $userQuery->where('username', 'like', "%{$keyword}%");
+                        })
+                        ->orWhereHas('seriesReported', function ($seriesQuery) use ($keyword) {
+                            $seriesQuery->where('series_name', 'like', "%{$keyword}%");
+                        });
+                });
+            })
+            ->orderBy('is_solved', 'asc')
+            ->latest('created_at')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.profile.series_reports', compact('reports', 'keyword', 'status', 'moderator'));
+    }
+
+    public function solve_series_report(string $report_id)
+    {
+        $moderator = Auth::guard('moderator')->user();
+        if ($moderator->permission !== "user_moderator") {
+            return redirect()->route('admin.dashboard')->with('error', 'Bạn không có quyền thực hiện hành động này');
+        }
+
+        $report = SeriesReport::where('id', $report_id)->firstOrFail();
+        $report->is_solved = !$report->is_solved;
+        $report->save();
+
+        $message = $report->is_solved ? 'Đã đánh dấu báo cáo là đã xử lý.' : 'Đã mở lại trạng thái báo cáo.';
+        return back()->with('success', $message);
+    }
+
+    // Danh sách báo cáo bình luận chương
+    public function comment_report_list(Request $request)
+    {
+        $moderator = Auth::guard('moderator')->user();
+        if ($moderator->permission !== "user_moderator" && $moderator->permission !== "admin") {
+            return redirect()->route('admin.dashboard')->with('error', 'Bạn không có quyền truy cập vào mục này');
+        }
+
+        $keyword = trim((string) $request->query('q', ''));
+        $status = (string) $request->query('status', 'all');
+
+        $reports = ChapterCommentReport::with(['userReported', 'commentReported.user', 'commentReported.chapter.fiction'])
+            ->when($status === 'unsolved', function ($query) {
+                $query->where('is_solved', false);
+            })
+            ->when($status === 'solved', function ($query) {
+                $query->where('is_solved', true);
+            })
+            ->when($keyword !== '', function ($query) use ($keyword) {
+                $query->where(function ($subQuery) use ($keyword) {
+                    $subQuery->where('description', 'like', "%{$keyword}%")
+                        ->orWhereHas('userReported', function ($userQuery) use ($keyword) {
+                            $userQuery->where('username', 'like', "%{$keyword}%");
+                        })
+                        ->orWhereHas('commentReported', function ($commentQuery) use ($keyword) {
+                            $commentQuery->where('content', 'like', "%{$keyword}%")
+                                ->orWhereHas('user', function ($authorQuery) use ($keyword) {
+                                    $authorQuery->where('username', 'like', "%{$keyword}%");
+                                });
+                        });
+                });
+            })
+            ->orderBy('is_solved', 'asc')
+            ->latest('created_at')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.profile.comment_reports', compact('reports', 'keyword', 'status', 'moderator'));
+    }
+
+    public function solve_comment_report(string $report_id)
+    {
+        $moderator = Auth::guard('moderator')->user();
+        if ($moderator->permission !== "user_moderator") {
+            return redirect()->route('admin.dashboard')->with('error', 'Bạn không có quyền thực hiện hành động này');
+        }
+
+        $report = ChapterCommentReport::where('id', $report_id)->firstOrFail();
+        $report->is_solved = !$report->is_solved;
+        $report->save();
+
+        $message = $report->is_solved ? 'Đã đánh dấu báo cáo là đã xử lý.' : 'Đã mở lại trạng thái báo cáo.';
+        return back()->with('success', $message);
     }
 
     // Danh sách series

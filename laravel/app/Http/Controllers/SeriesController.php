@@ -3,6 +3,7 @@
 namespace App\Http\Controllers; // Khai báo lớp thuộc thư mục Controllers
 
 use App\Models\Series; // Sử dụng model Series để tương tác với bảng series trong cơ sở dữ liệu
+use App\Models\SeriesReport;
 use Illuminate\Http\Request; // Lấy dữ liêu từ yêu cầu HTTP (URL. form, request)
 use Illuminate\Support\Facades\Auth;
 
@@ -48,5 +49,25 @@ class SeriesController extends Controller // khai báo series comtroller kế th
                 ->paginate(10);
 
         return view('series.detail_series', compact('series', 'fictions')); // trả dữ liệu sang view chi tiết series
+    }
+
+    public function report(Request $request, string $seriesId)
+    {
+        $user = Auth::guard('web')->user();
+        $series = Series::where('id', $seriesId)->firstOrFail();
+
+        $request->validate([
+            'description' => ['required', 'string']
+        ]);
+
+        SeriesReport::create([
+            'series_id' => $series->id,
+            'user_id' => $user->id,
+            'description' => $request->description
+        ]);
+
+        return redirect()
+            ->route('series.detail', $series->id)
+            ->with('success', 'Đã báo cáo series thành công');
     }
 }

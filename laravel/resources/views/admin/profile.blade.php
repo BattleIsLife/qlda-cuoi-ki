@@ -26,6 +26,9 @@
                     <li class="nav-item">
                         <a class="nav-link" href="{{ route('admin.user_list') }}">Danh sách người dùng</a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ route('admin.report_list') }}">Danh sách báo cáo</a>
+                    </li>
                 @endif
 
                 {{-- post moderator & admin --}}

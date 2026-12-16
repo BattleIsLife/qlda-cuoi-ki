@@ -11,12 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('moderator_post_comments', function (Blueprint $table) {
-            $table->uuid('id')->primary();
-            $table->foreignUuid('post_id')->references('id')->on('moderator_posts')->onDelete('cascade');
+        Schema::create('report', function (Blueprint $table) {
+            $table->id();
+            $table->foreignUuid('chapter_id')->references('id')->on('chapters')->onDelete('cascade');
             $table->foreignUuid('user_id')->references('id')->on('users')->onDelete('cascade');
-            $table->text('content');
-            $table->uuid('parent_comment')->nullable(true);
+            $table->text('description')->nullable(false);
+            $table->boolean('is_solved')->default(false);
             $table->timestamps();
         });
     }
@@ -26,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('moderator_post_comments');
+        Schema::dropIfExists('report');
     }
 };

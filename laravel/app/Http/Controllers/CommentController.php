@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Chapter;
 use App\Models\ChapterComment;
+use App\Models\ChapterCommentReport;
 use App\Models\ModeratorPost;
 use App\Models\ModeratorPostComment;
 use Illuminate\Http\Request;
@@ -66,6 +67,26 @@ class CommentController extends Controller
             'message' => 'Đã xóa bình luận.',
             'deleted_id' => $commentId,
         ]);
+    }
+
+    public function reportChapterComment(Request $request, string $commentId)
+    {
+        $user = $request->user();
+        $comment = ChapterComment::where('id', $commentId)->firstOrFail();
+
+        $request->validate([
+            'description' => ['required', 'string']
+        ]);
+
+        ChapterCommentReport::create([
+            'comment_id' => $comment->id,
+            'user_id' => $user->id,
+            'description' => $request->description
+        ]);
+
+        return redirect()
+            ->route('chapter.detail', $comment->chapter_id)
+            ->with('success', 'Đã báo cáo bình luận thành công');
     }
 
     public function storeModeratorPostComment(Request $request, string $postId)
